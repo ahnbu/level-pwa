@@ -12,6 +12,16 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-QQWE6PLDRD"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    if (location.hostname === 'level-pwa.vercel.app') {
+      gtag('js', new Date());
+      gtag('config', 'G-QQWE6PLDRD');
+    }
+  </script>
   <style>
     :root {
       /* Light Theme */
