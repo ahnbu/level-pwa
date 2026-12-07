@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#111412" id="metaTheme" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="수평계" />
+  <title>수평계</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      /* Light Theme */
+      --bg-canvas: #F4F5F2;
+      --bg-surface: #FFFFFF;
+      --bg-recessed: #E7EAE5;
+      --ink-primary: #141715;
+      --ink-secondary: #4A524C;
+      --ink-muted: #555D57;
+      --line-hairline: #D4D9D2;
+      --line-strong: #B6BDB4;
+
+      --level-ok: #15803D;
+      --level-ok-bg: #DCFCE7;
+      --level-tilt: #C2410C;
+      --level-tilt-bg: #FFEDD5;
+
+      --bubble-grad-ok: radial-gradient(circle at 36% 32%, #86EFAC 0%, #22C55E 52%, #15803D 100%);
+      --bubble-grad-tilt: radial-gradient(circle at 36% 32%, #FDBA74 0%, #EA580C 55%, #9A3412 100%);
+
+      --shadow-card: 0 1px 2px rgba(20, 23, 21, 0.05);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    :root[data-theme="dark"] {
+      --bg-canvas: #111412;
+      --bg-surface: #181C19;
+      --bg-recessed: #212623;
+      --ink-primary: #F1F4F1;
+      --ink-secondary: #B2BBB4;
+      --ink-muted: #98A39B;
+      --line-hairline: #2A302C;
+      --line-strong: #3E4741;
+
+      --level-ok: #22C55E;
+      --level-ok-bg: rgba(34, 197, 94, 0.14);
+      --level-tilt: #F97316;
+      --level-tilt-bg: rgba(249, 115, 22, 0.14);
+
+      --bubble-grad-ok: radial-gradient(circle at 36% 32%, #BBF7D0 0%, #22C55E 55%, #166534 100%);
+      --bubble-grad-tilt: radial-gradient(circle at 36% 32%, #FED7AA 0%, #F97316 55%, #9A3412 100%);
+
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Full-bleed App Shell with Safe Area Insets */
+    .app {
+      width: 100%;
+      height: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(14px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      gap: 12px;
+      user-select: none;
+    }
+
+    .app.portrait {
+      max-width: 480px;
+      gap: 14px;
+    }
+
+    /* Top Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 38px;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--level-tilt-bg);
+      color: var(--level-tilt);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .status-pill.is-level {
+      background: var(--level-ok-bg);
+      color: var(--level-ok);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Header Right: [가로 | 세로] + Theme Toggle */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .orient-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-recessed);
+      border: 1px solid var(--line-hairline);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .orient-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .orient-btn.active {
+      background: var(--ink-primary);
+      color: var(--bg-canvas);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line-hairline);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      color: var(--ink-primary);
+      border-color: var(--line-strong);
+    }
+
+    /* Main Content Layout: 2-column in Landscape, Stacked in Portrait */
+    .app-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .app.portrait .app-body {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .app.portrait .side-col {
+      display: contents;
+    }
+
+    /* Dual Axis Numeric Readout */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .app.portrait .readout-grid { order: 1; }
+
+    .readout-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .readout-card.is-level {
+      border-color: var(--level-ok);
+      background: linear-gradient(180deg, var(--bg-surface) 0%, var(--level-ok-bg) 180%);
+    }
+
+    .readout-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .axis-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .readout-value {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: baseline;
+      gap: 2px;
+    }
+
+    .app.portrait .readout-value { font-size: 32px; }
+    .readout-card.is-level .readout-value { color: var(--level-ok); }
+
+    .readout-dir {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-left: auto;
+    }
+
+    /* Instrument Frame: L-shaped Horizontal Tube + Center Bull's-Eye + Vertical Tube */
+    .instrument-board {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-lg);
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 44px;
+      grid-template-rows: 44px 1fr;
+      gap: 8px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .app.portrait .instrument-board {
+      order: 2;
+      flex: 1;
+      padding: 14px;
+      grid-template-columns: 1fr 50px;
+      grid-template-rows: 50px 1fr;
+      gap: 12px;
+    }
+
+    .vial-h {
+      grid-column: 1 / 2;
+      grid-row: 1 / 2;
+      background: var(--bg-recessed);
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line-hairline);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.12);
+    }
+
+    .corner-badge {
+      grid-column: 2 / 3;
+      grid-row: 1 / 2;
+      border-radius: 14px;
+      background: var(--bg-recessed);
+      border: 1px solid var(--line-hairline);
+      display: grid;
+      place-items: center;
+      color: var(--line-strong);
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .corner-badge.is-level {
+      background: var(--level-ok);
+      border-color: var(--level-ok);
+      color: #FFFFFF;
+    }
+
+    .corner-badge svg { width: 20px; height: 20px; }
+
+    .bullseye-wrap {
+      grid-column: 1 / 2;
+      grid-row: 2 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 0;
+    }
+
+    .bullseye {
+      height: 100%;
+      max-height: 200px;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: var(--bg-recessed);
+      border: 1.5px solid var(--line-strong);
+      position: relative;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.14);
+      cursor: grab;
+      touch-action: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .app.portrait .bullseye {
+      width: 100%;
+      height: auto;
+      max-width: 260px;
+      max-height: 260px;
+    }
+
+    .bullseye:active { cursor: grabbing; }
+    .bullseye.is-level {
+      border-color: var(--level-ok);
+      background: var(--level-ok-bg);
+    }
+
+    .ring {
+      position: absolute;
+      inset: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1px solid var(--line-hairline);
+      pointer-events: none;
+    }
+    .ring-outer { width: 72%; height: 72%; }
+    .ring-mid   { width: 44%; height: 44%; border-style: dashed; }
+    .ring-inner {
+      width: 24%;
+      height: 24%;
+      border: 1.5px solid var(--ink-secondary);
+      transition: border-color 0.2s ease;
+    }
+    .bullseye.is-level .ring-inner { border-color: var(--level-ok); }
+
+    .crosshair-h, .crosshair-v {
+      position: absolute;
+      background: var(--line-hairline);
+      pointer-events: none;
+    }
+    .crosshair-h { left: 8%; right: 8%; top: 50%; height: 1px; transform: translateY(-0.5px); }
+    .crosshair-v { top: 8%; bottom: 8%; left: 50%; width: 1px; transform: translateX(-0.5px); }
+
+    .ring-label {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+    .ring-label.r1 { top: 28%; left: 53%; }
+    .ring-label.r2 { top: 13%; left: 53%; }
+
+    .horizon-bar {
+      position: absolute;
+      left: 16%;
+      right: 16%;
+      top: 50%;
+      height: 2px;
+      background: var(--ink-muted);
+      opacity: 0.35;
+      border-radius: 2px;
+      pointer-events: none;
+      transform-origin: center;
+      transition: background 0.2s ease, opacity 0.2s ease;
+    }
+    .bullseye.is-level .horizon-bar { background: var(--level-ok); opacity: 0.7; }
+
+    .bubble-2d {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--bubble-grad-tilt);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+      pointer-events: none;
+      will-change: transform;
+      transition: background 0.18s ease;
+    }
+    .bubble-2d.is-level { background: var(--bubble-grad-ok); }
+
+    .vial-v {
+      grid-column: 2 / 3;
+      grid-row: 2 / 3;
+      background: var(--bg-recessed);
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line-hairline);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 2px 0 5px rgba(0, 0, 0, 0.12);
+    }
+
+    .vial-ticks-h {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      pointer-events: none;
+    }
+    .vial-ticks-h span { width: 1px; height: 12px; background: var(--line-strong); }
+    .vial-ticks-h span.major { height: 20px; background: var(--ink-muted); }
+
+    .vial-ticks-v {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      pointer-events: none;
+    }
+    .vial-ticks-v span { height: 1px; width: 12px; background: var(--line-strong); }
+    .vial-ticks-v span.major { width: 20px; background: var(--ink-muted); }
+
+    .vial-center-h {
+      position: absolute;
+      width: 42px;
+      height: 100%;
+      border-left: 1.5px solid var(--ink-secondary);
+      border-right: 1.5px solid var(--ink-secondary);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .vial-h.is-level .vial-center-h { border-color: var(--level-ok); }
+
+    .vial-center-v {
+      position: absolute;
+      height: 42px;
+      width: 100%;
+      border-top: 1.5px solid var(--ink-secondary);
+      border-bottom: 1.5px solid var(--ink-secondary);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .vial-v.is-level .vial-center-v { border-color: var(--level-ok); }
+
+    .bubble-h {
+      position: absolute;
+      width: 36px;
+      height: 28px;
+      border-radius: var(--radius-pill);
+      background: var(--bubble-grad-tilt);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+      z-index: 2;
+      will-change: transform;
+    }
+    .vial-h.is-level .bubble-h { background: var(--bubble-grad-ok); }
+
+    .bubble-v {
+      position: absolute;
+      width: 28px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      background: var(--bubble-grad-tilt);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+      z-index: 2;
+      will-change: transform;
+    }
+    .vial-v.is-level .bubble-v { background: var(--bubble-grad-ok); }
+
+    .cal-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding: 0 2px;
+      min-height: 20px;
+    }
+    .app.portrait .cal-banner { order: 3; }
+    .cal-banner strong { color: var(--ink-primary); font-weight: 600; }
+
+    .cal-reset {
+      background: none;
+      border: none;
+      color: var(--level-tilt);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .cal-reset.visible { display: inline; }
+
+    .control-dock {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .app.portrait .control-dock { order: 4; gap: 10px; }
+
+    .dock-btn {
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-hairline);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dock-btn:active { transform: scale(0.97); }
+    .dock-btn small { font-size: 11px; font-weight: 500; color: var(--ink-muted); }
+
+    .dock-btn.active {
+      background: var(--ink-primary);
+      color: var(--bg-surface);
+      border-color: var(--ink-primary);
+    }
+    .dock-btn.active small { color: var(--bg-canvas); opacity: 0.9; }
+
+    .dock-btn.sensor-live {
+      background: var(--level-ok-bg);
+      border-color: var(--level-ok);
+      color: var(--level-ok);
+    }
+    .dock-btn.sensor-live small { color: var(--level-ok); }
+  </style>
+</head>
+<body>
+  <main class="app" id="appRoot">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-title">수평계</span>
+        <span class="status-pill" id="statusPill">
+          <span class="status-dot"></span>
+          <span id="statusText">수평 일치</span>
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <div class="orient-switch" role="group" aria-label="화면 방향 전환">
+          <button class="orient-btn active" id="btnLand" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+            <span>가로</span>
+          </button>
+          <button class="orient-btn" id="btnPort" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2" width="12" height="20" rx="2"/></svg>
+            <span>세로</span>
+          </button>
+        </div>
+        <button class="icon-btn" id="themeBtn" title="라이트/다크 전환" aria-label="테마 전환" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <div class="app-body">
+      <!-- L-Frame + Bull's-Eye Precision Instrument -->
+      <section class="instrument-board" aria-label="수평 측정 계기판">
+        <div class="vial-h" id="vialH">
+          <div class="vial-ticks-h">
+            <span></span><span></span><span class="major"></span><span></span><span></span>
+            <span class="major"></span>
+            <span></span><span></span><span class="major"></span><span></span><span></span>
+          </div>
+          <div class="vial-center-h"></div>
+          <div class="bubble-h" id="bubbleH"></div>
+        </div>
+
+        <div class="corner-badge" id="cornerBadge" aria-label="수평 일치 표시">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+
+        <div class="bullseye-wrap">
+          <div class="bullseye" id="bullseye" title="PC에서는 드래그해서 테스트할 수 있습니다">
+            <div class="crosshair-h"></div>
+            <div class="crosshair-v"></div>
+            <div class="ring ring-outer"></div>
+            <div class="ring ring-mid"></div>
+            <div class="ring ring-inner"></div>
+            <span class="ring-label r1">5°</span>
+            <span class="ring-label r2">10°</span>
+            <div class="horizon-bar" id="horizonBar"></div>
+            <div class="bubble-2d" id="bubble2d"></div>
+          </div>
+        </div>
+
+        <div class="vial-v" id="vialV">
+          <div class="vial-ticks-v">
+            <span></span><span></span><span class="major"></span><span></span><span></span>
+            <span class="major"></span>
+            <span></span><span></span><span class="major"></span><span></span><span></span>
+          </div>
+          <div class="vial-center-v"></div>
+          <div class="bubble-v" id="bubbleV"></div>
+        </div>
+      </section>
+
+      <!-- Readouts + Dock -->
+      <div class="side-col">
+        <section class="readout-grid" aria-label="가로 세로 기울기 수치">
+          <div class="readout-card" id="cardX">
+            <div class="readout-label">
+              <span>가로 수평</span>
+              <span class="axis-tag">좌우 X</span>
+            </div>
+            <div class="readout-value">
+              <span id="valX">0.0</span><span>°</span>
+              <span class="readout-dir" id="dirX">수평</span>
+            </div>
+          </div>
+
+          <div class="readout-card" id="cardY">
+            <div class="readout-label">
+              <span>세로 수평</span>
+              <span class="axis-tag">앞뒤 Y</span>
+            </div>
+            <div class="readout-value">
+              <span id="valY">0.0</span><span>°</span>
+              <span class="readout-dir" id="dirY">수평</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="cal-banner">
+          <span id="calInfo">허용 오차 <strong>±0.5°</strong> · <span id="modeText">가로모드</span></span>
+          <button class="cal-reset" id="calResetBtn" type="button">보정 초기화</button>
+        </div>
+
+        <footer class="control-dock">
+          <button class="dock-btn" id="holdBtn" type="button">
+            <span id="holdLabel">잠금</span>
+            <small>수치 고정</small>
+          </button>
+          <button class="dock-btn" id="zeroBtn" type="button">
+            <span>영점 보정</span>
+            <small>현재를 0°로</small>
+          </button>
+          <button class="dock-btn" id="sensorBtn" type="button">
+            <span id="sensorLabel">센서 연결</span>
+            <small id="sensorSub">자동 연결 대기</small>
+          </button>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const TOLERANCE = 0.5;
+    const MAX_ANGLE = 15;
+    const SMOOTH_ALPHA = 0.25;
+
+    let rawX = 0;
+    let rawY = 0;
+    let smoothX = 0;
+    let smoothY = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let isHeld = false;
+    let isPortrait = false;
+    let sensorEnabledByUser = true;
+    let sensorListening = false;
+    let sensorLive = false;
+    let wakeLock = null;
+    let rafId = null;
+    let dirty = true;
+
+    const el = {
+      app: document.getElementById('appRoot'),
+      metaTheme: document.getElementById('metaTheme'),
+      statusPill: document.getElementById('statusPill'),
+      statusText: document.getElementById('statusText'),
+      cardX: document.getElementById('cardX'),
+      cardY: document.getElementById('cardY'),
+      valX: document.getElementById('valX'),
+      valY: document.getElementById('valY'),
+      dirX: document.getElementById('dirX'),
+      dirY: document.getElementById('dirY'),
+      vialH: document.getElementById('vialH'),
+      vialV: document.getElementById('vialV'),
+      bubbleH: document.getElementById('bubbleH'),
+      bubbleV: document.getElementById('bubbleV'),
+      bullseye: document.getElementById('bullseye'),
+      bubble2d: document.getElementById('bubble2d'),
+      horizonBar: document.getElementById('horizonBar'),
+      cornerBadge: document.getElementById('cornerBadge'),
+      holdBtn: document.getElementById('holdBtn'),
+      holdLabel: document.getElementById('holdLabel'),
+      zeroBtn: document.getElementById('zeroBtn'),
+      calInfo: document.getElementById('calInfo'),
+      calResetBtn: document.getElementById('calResetBtn'),
+      modeText: document.getElementById('modeText'),
+      themeBtn: document.getElementById('themeBtn'),
+      btnLand: document.getElementById('btnLand'),
+      btnPort: document.getElementById('btnPort'),
+      sensorBtn: document.getElementById('sensorBtn'),
+      sensorLabel: document.getElementById('sensorLabel'),
+      sensorSub: document.getElementById('sensorSub'),
+    };
+
+    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+    function render() {
+      const x = +(smoothX - offsetX).toFixed(1);
+      const y = +(smoothY - offsetY).toFixed(1);
+
+      const okX = Math.abs(x) <= TOLERANCE;
+      const okY = Math.abs(y) <= TOLERANCE;
+      const okAll = okX && okY;
+
+      el.valX.textContent = Math.abs(x).toFixed(1);
+      el.valY.textContent = Math.abs(y).toFixed(1);
+
+      el.dirX.textContent = okX ? '수평' : (x > 0 ? '우측 높음' : '좌측 높음');
+      el.dirY.textContent = okY ? '수평' : (y > 0 ? '하단 높음' : '상단 높음');
+
+      el.cardX.classList.toggle('is-level', okX);
+      el.cardY.classList.toggle('is-level', okY);
+
+      el.vialH.classList.toggle('is-level', okX);
+      el.vialV.classList.toggle('is-level', okY);
+      el.bullseye.classList.toggle('is-level', okAll);
+      el.bubble2d.classList.toggle('is-level', okAll);
+      el.cornerBadge.classList.toggle('is-level', okAll);
+
+      el.statusPill.classList.toggle('is-level', okAll);
+      if (isHeld) el.statusText.textContent = '잠금됨';
+      else if (okAll) el.statusText.textContent = '수평 일치';
+      else if (okX) el.statusText.textContent = '가로 일치';
+      else if (okY) el.statusText.textContent = '세로 일치';
+      else el.statusText.textContent = '기울어짐';
+
+      const hTrack = Math.max(10, (el.vialH.clientWidth - 44) / 2);
+      const vTrack = Math.max(10, (el.vialV.clientHeight - 44) / 2);
+      const nx = clamp(x / MAX_ANGLE, -1, 1);
+      const ny = clamp(y / MAX_ANGLE, -1, 1);
+
+      el.bubbleH.style.transform = `translate3d(${nx * hTrack}px, 0, 0)`;
+      el.bubbleV.style.transform = `translate3d(0, ${ny * vTrack}px, 0)`;
+
+      const radius = Math.max(20, (el.bullseye.clientWidth - 48) / 2);
+      let bx = nx, by = ny;
+      const dist = Math.hypot(bx, by);
+      if (dist > 1) { bx /= dist; by /= dist; }
+      el.bubble2d.style.transform = `translate(calc(-50% + ${bx * radius}px), calc(-50% + ${by * radius}px))`;
+      el.horizonBar.style.transform = `rotate(${-clamp(x, -30, 30)}deg)`;
+    }
+
+    function scheduleRender() {
+      if (rafId != null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        if (dirty) {
+          dirty = false;
+          render();
+        }
+      });
+    }
+
+    function syncViewportLayout() {
+      const portraitNow = window.innerHeight >= window.innerWidth;
+      isPortrait = portraitNow;
+      el.app.classList.toggle('portrait', isPortrait);
+      el.btnPort.classList.toggle('active', isPortrait);
+      el.btnLand.classList.toggle('active', !isPortrait);
+      if (el.modeText) el.modeText.textContent = isPortrait ? '세로모드' : '가로모드';
+      dirty = true;
+      scheduleRender();
+    }
+
+    async function requestRealOrientation(target) {
+      // On Android Chrome, screen.orientation.lock() requires fullscreen unless already in standalone PWA
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch {}
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock(target);
+        }
+      } catch {}
+      setTimeout(syncViewportLayout, 120);
+    }
+
+    el.btnLand.addEventListener('click', () => requestRealOrientation('landscape'));
+    el.btnPort.addEventListener('click', () => requestRealOrientation('portrait'));
+
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', syncViewportLayout);
+    }
+
+    el.themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      el.metaTheme.setAttribute('content', next === 'dark' ? '#111412' : '#F4F5F2');
+    });
+
+    el.holdBtn.addEventListener('click', () => {
+      isHeld = !isHeld;
+      el.holdBtn.classList.toggle('active', isHeld);
+      el.holdLabel.textContent = isHeld ? '잠금 해제' : '잠금';
+      dirty = true;
+      scheduleRender();
+    });
+
+    el.zeroBtn.addEventListener('click', () => {
+      offsetX = smoothX;
+      offsetY = smoothY;
+      el.calInfo.innerHTML = `영점 보정됨 (<strong>X ${offsetX.toFixed(1)}° / Y ${offsetY.toFixed(1)}°</strong>)`;
+      el.calResetBtn.classList.add('visible');
+      dirty = true;
+      scheduleRender();
+    });
+
+    el.calResetBtn.addEventListener('click', () => {
+      offsetX = 0;
+      offsetY = 0;
+      el.calInfo.innerHTML = `허용 오차 <strong>±0.5°</strong> · <span id="modeText">${isPortrait ? '세로모드' : '가로모드'}</span>`;
+      el.modeText = document.getElementById('modeText');
+      el.calResetBtn.classList.remove('visible');
+      dirty = true;
+      scheduleRender();
+    });
+
+    // Screen Wake Lock while actively measuring (auto-released in background)
+    async function acquireWakeLock() {
+      if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function markSensorLive() {
+      if (!sensorLive) {
+        sensorLive = true;
+        el.sensorBtn.classList.add('sensor-live');
+        el.sensorLabel.textContent = '센서 연결됨';
+        el.sensorSub.textContent = '실시간 측정중';
+      }
+    }
+
+    function applyTilt(tx, ty) {
+      rawX = clamp(tx, -45, 45);
+      rawY = clamp(ty, -45, 45);
+      smoothX = smoothX + (rawX - smoothX) * SMOOTH_ALPHA;
+      smoothY = smoothY + (rawY - smoothY) * SMOOTH_ALPHA;
+      dirty = true;
+      scheduleRender();
+    }
+
+    // Primary: Gimbal-lock-free gravity vector via DeviceMotion (works both flat AND upright!)
+    let hasMotionData = false;
+    function handleMotion(e) {
+      const g = e.accelerationIncludingGravity;
+      if (!g || (g.x == null && g.y == null && g.z == null)) return;
+      if (g.x === 0 && g.y === 0 && g.z === 0) return;
+
+      hasMotionData = true;
+      markSensorLive();
+      if (isHeld) return;
+
+      const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      let sx = g.x || 0;
+      let sy = g.y || 0;
+      const sz = g.z || 0;
+
+      if (angle === 90) {
+        sx = -(g.y || 0);
+        sy = g.x || 0;
+      } else if (angle === 270 || angle === -90) {
+        sx = g.y || 0;
+        sy = -(g.x || 0);
+      } else if (angle === 180) {
+        sx = -(g.x || 0);
+        sy = -(g.y || 0);
+      }
+
+      const RAD2DEG = 180 / Math.PI;
+      let tiltX, tiltY;
+
+      if (Math.abs(sz) >= Math.max(Math.abs(sx), Math.abs(sy))) {
+        // Lying flat (table / camera top)
+        tiltX = Math.atan2(sx, Math.abs(sz)) * RAD2DEG;
+        tiltY = Math.atan2(sy, Math.abs(sz)) * RAD2DEG;
+      } else {
+        // Standing upright (tripod / wall / filming rig)
+        const horiz = Math.hypot(sx, sy) || 0.001;
+        tiltX = Math.atan2(sx, Math.abs(sy) || 0.001) * RAD2DEG;
+        tiltY = Math.atan2(sz, horiz) * RAD2DEG;
+      }
+
+      applyTilt(tiltX, tiltY);
+    }
+
+    // Fallback: DeviceOrientation (if DeviceMotion isn't available)
+    function handleOrientation(e) {
+      if (hasMotionData || e.gamma == null || e.beta == null) return;
+      markSensorLive();
+      if (isHeld) return;
+
+      const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      let gx = e.gamma;
+      let gy = e.beta;
+
+      if (angle === 90) {
+        gx = e.beta;
+        gy = -e.gamma;
+      } else if (angle === 270 || angle === -90) {
+        gx = -e.beta;
+        gy = e.gamma;
+      } else if (angle === 180) {
+        gx = -e.gamma;
+        gy = -e.beta;
+      }
+
+      applyTilt(gx, gy);
+    }
+
+    function stopSensor(userPaused = false) {
+      if (sensorListening) {
+        window.removeEventListener('devicemotion', handleMotion);
+        window.removeEventListener('deviceorientation', handleOrientation);
+        sensorListening = false;
+      }
+      if (rafId != null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      releaseWakeLock();
+      if (userPaused) {
+        sensorLive = false;
+        hasMotionData = false;
+        el.sensorBtn.classList.remove('sensor-live');
+        el.sensorLabel.textContent = '센서 꺼짐';
+        el.sensorSub.textContent = '눌러서 다시 켜기';
+      }
+    }
+
+    async function startSensor(fromUserGesture = false) {
+      const hasAnySensorAPI = ('DeviceMotionEvent' in window) || ('DeviceOrientationEvent' in window);
+      if (!hasAnySensorAPI) {
+        el.sensorLabel.textContent = '센서 없음';
+        el.sensorSub.textContent = '드래그 테스트';
+        return;
+      }
+
+      // If triggered by user gesture on iOS Safari, request permission first
+      if (fromUserGesture) {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          try { await DeviceMotionEvent.requestPermission(); } catch {}
+        }
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try { await DeviceOrientationEvent.requestPermission(); } catch {}
+        }
+      }
+
+      // Always attach listeners immediately — Android Chrome fires events right away even if requestPermission exists
+      if (!sensorListening) {
+        window.addEventListener('devicemotion', handleMotion);
+        window.addEventListener('deviceorientation', handleOrientation);
+        sensorListening = true;
+      }
+      acquireWakeLock();
+
+      if (!sensorLive) {
+        el.sensorLabel.textContent = '센서 연결';
+        el.sensorSub.textContent = '수신 확인중…';
+        setTimeout(() => {
+          if (!sensorLive && sensorListening) {
+            const needsTap =
+              (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') ||
+              (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function');
+            el.sensorLabel.textContent = needsTap ? '센서 연결' : '센서 없음';
+            el.sensorSub.textContent = needsTap ? '눌러서 권한 허용' : '드래그 테스트';
+          }
+        }, 1200);
+      }
+    }
+
+    // Toggle sensor manually on tap
+    el.sensorBtn.addEventListener('click', () => {
+      if (sensorLive) {
+        sensorEnabledByUser = false;
+        stopSensor(true);
+      } else {
+        sensorEnabledByUser = true;
+        startSensor(true);
+      }
+    });
+
+    // Auto-pause in background (0% background battery drain), auto-resume on return
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        stopSensor(false);
+      } else if (document.visibilityState === 'visible' && sensorEnabledByUser) {
+        startSensor(false);
+      }
+    });
+
+    window.addEventListener('pagehide', () => stopSensor(false));
+    window.addEventListener('resize', syncViewportLayout);
+
+    // Drag fallback for PC / testing when sensor is off
+    let dragging = false;
+    function updateFromPointer(e) {
+      if (isHeld) return;
+      const rect = el.bullseye.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = (rect.width - 48) / 2;
+      smoothX = +(clamp((e.clientX - cx) / maxR, -1, 1) * MAX_ANGLE).toFixed(1);
+      smoothY = +(clamp((e.clientY - cy) / maxR, -1, 1) * MAX_ANGLE).toFixed(1);
+      dirty = true;
+      scheduleRender();
+    }
+
+    el.bullseye.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      el.bullseye.setPointerCapture(e.pointerId);
+      updateFromPointer(e);
+    });
+    el.bullseye.addEventListener('pointermove', (e) => { if (dragging) updateFromPointer(e); });
+    el.bullseye.addEventListener('pointerup', () => { dragging = false; });
+
+    // Register Offline Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Startup: sync layout & auto-connect sensor
+    syncViewportLayout();
+    startSensor(false);
+    render();
+  </script>
+</body>
+</html>
